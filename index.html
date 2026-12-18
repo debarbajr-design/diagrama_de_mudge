@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diagrama de Mudge — IFSul Sapucaia do Sul</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    },
+                    colors: {
+                        'pastel-blue': '#DBEAFE',
+                        'pastel-blue-hover': '#BFDBFE',
+                        'pastel-peach': '#FFEDD5',
+                        'pastel-peach-hover': '#FED7AA',
+                        'pastel-green': '#DCFCE7',
+                        'pastel-green-hover': '#BBF7D0',
+                        'pastel-purple': '#F3E8FF',
+                        'pastel-purple-hover': '#E9D5FF',
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Client-side File Import Libraries (Mammoth for .docx, JSZip for .odt, PDF.js for .pdf) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Matrix Cell Buttons */
+        .mudge-cell-btn {
+            transition: all 0.15s ease;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .mudge-cell-btn:active {
+            transform: scale(0.94);
+        }
+        /* Draggable Floating Window */
+        #floating-legend {
+            position: fixed;
+            top: 120px;
+            right: 24px;
+            width: 310px;
+            max-width: calc(100vw - 32px);
+            max-height: 70vh;
+            z-index: 40;
+            box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.14), 0 8px 10px -6px rgba(15, 23, 42, 0.08);
+        }
+        #floating-legend-header {
+            cursor: grab;
+        }
+        #floating-legend-header:active {
+            cursor: grabbing;
+        }
+        /* Hide educational hints in Modo Direto */
+        body.direct-mode .edu-hint {
+            display: none !important;
+        }
+        /* Toast animation */
+        @keyframes slideUpFade {
+            from { opacity: 0; transform: translate(-50%, 16px); }
+            to { opacity: 1; transform: translate(-50%, 0); }
+        }
+        .toast-anim {
+            animation: slideUpFade 0.25s ease-out forwards;
+        }
+        /* Fallback print styles if popup is blocked */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 15mm;
+            }
+            body > *:not(#print-report-container) {
+                display: none !important;
+            }
+            #print-report-container {
+                display: block !important;
+                width: 100%;
+                background: #ffffff;
+            }
+            table.print-ranking-table {
+                width: 100% !important;
+                border-collapse: collapse !important;
+                font-size: 12px !important;
+            }
+            table.print-ranking-table th,
+            table.print-ranking-table td {
+                border: 1px solid #cbd5e1 !important;
+                padding: 8px 10px !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Hidden container used only as a print fallback -->
+    <div id="print-report-container" class="hidden"></div>
+
+    <!-- Header & Top Toolbar -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+            <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+                <!-- Title & Subtitle -->
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-pastel-purple border border-purple-200 flex items-center justify-center shrink-0 shadow-sm">
+                        <svg class="w-6 h-6 text-purple-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h10m-10 6h6"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 leading-tight">Diagrama de Mudge</h1>
+                        <p class="text-xs sm:text-sm text-slate-600 font-medium">IFSul — Campus Sapucaia do Sul | Disciplina: Fundamentos de Projetos</p>
+                    </div>
+                </div>
+
+                <!-- Toolbar Buttons -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <!-- Toggle Modo Educativo / Modo Direto -->
+                    <button type="button" id="btn-toggle-mode" onclick="toggleMode()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-pastel-purple border border-purple-200 text-purple-900 hover:bg-pastel-purple-hover transition-all shadow-sm">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                        </svg>
+                        <span id="mode-label">Modo Educativo</span>
+                    </button>
+
+                    <!-- Manual Passo a Passo -->
+                    <button type="button" onclick="openManualModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition-all shadow-sm">
+                        <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        Manual Passo a Passo
+                    </button>
+
+                    <!-- Carregar Exemplo: Cafeteira Elétrica -->
+                    <button type="button" onclick="loadCoffeeMakerExample()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-pastel-peach border border-orange-200 text-orange-900 hover:bg-pastel-peach-hover transition-all shadow-sm">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                        </svg>
+                        Carregar Exemplo: Cafeteira Elétrica
+                    </button>
+
+                    <!-- Janela Flutuante (Legenda) -->
+                    <button type="button" onclick="toggleFloatingLegend()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-pastel-blue border border-blue-200 text-blue-900 hover:bg-pastel-blue-hover transition-all shadow-sm">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path>
+                        </svg>
+                        Janela Flutuante (Legenda)
+                    </button>
+
+                    <!-- Limpar Tudo (direct action, NO window.confirm!) -->
+                    <button type="button" onclick="clearAll()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 border border-slate-300 text-slate-700 hover:bg-slate-200 transition-all shadow-sm">
+                        <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                        </svg>
+                        Limpar Tudo
+                    </button>
+
+                    <!-- Exportar PDF (1 página A4 - Apenas Classificação) -->
+                    <button type="button" onclick="exportPDF()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-rose-50 border border-rose-200 text-rose-800 hover:bg-rose-100 transition-all shadow-sm">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                        </svg>
+                        Exportar PDF
+                    </button>
+
+                    <!-- Exportar Word (.doc) (2 páginas) -->
+                    <button type="button" onclick="exportWord()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-pastel-green border border-green-200 text-green-900 hover:bg-pastel-green-hover transition-all shadow-sm">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                        Exportar Word (.doc)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Educational Intro Banner (hidden in Modo Direto) -->
+        <section class="edu-hint bg-pastel-purple/60 border border-purple-200 rounded-2xl p-4 sm:p-5 shadow-sm">
+            <div class="flex items-start gap-3">
+                <div class="w-8 h-8 rounded-xl bg-white border border-purple-200 flex items-center justify-center shrink-0 text-purple-800 font-bold text-sm">
+                    i
+                </div>
+                <div class="text-xs sm:text-sm text-slate-700 space-y-1">
+                    <p class="font-semibold text-purple-950">Modo Educativo ativo</p>
+                    <p>O <strong>Diagrama de Mudge</strong> é uma matriz de comparação aos pares usada para determinar o peso relativo dos requisitos/atributos de um projeto. Preencha os dados do projeto, edite ou importe a lista de requisitos (<strong>A, B, C...</strong>) e clique nos dois campos internos de cada célula da matriz para pontuar.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 1: Configuração do Projeto e Requisitos/Atributos -->
+        <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 pb-4">
+                <div>
+                    <h2 class="text-base sm:text-lg font-bold text-slate-900">1. Configuração do Projeto e Requisitos/Atributos</h2>
+                    <p class="edu-hint text-xs text-slate-500 mt-0.5">Informe os dados da equipe e defina entre 2 e 15 requisitos ou importe de um arquivo.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <input type="file" id="import-file-input" class="hidden" accept=".docx,.pdf,.odt,.rtf,.txt,.html,.htm" onchange="handleImportFile(event)">
+                    <button type="button" onclick="document.getElementById('import-file-input').click()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-pastel-blue border border-blue-200 text-blue-900 hover:bg-pastel-blue-hover transition-all shadow-sm">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                        </svg>
+                        Importar Requisitos
+                    </button>
+                </div>
+            </div>
+
+            <!-- Project Details -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+                <div class="md:col-span-5">
+                    <label for="project-name" class="block text-xs font-semibold text-slate-700 mb-1.5">Nome do Projeto</label>
+                    <input type="text" id="project-name" placeholder="Ex.: Cafeteira Elétrica" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-purple-300 focus:border-purple-400 transition-all">
+                </div>
+                <div class="md:col-span-4">
+                    <label for="project-members" class="block text-xs font-semibold text-slate-700 mb-1.5">Integrante(s)</label>
+                    <input type="text" id="project-members" placeholder="Ex.: Ana Silva, Bruno Souza" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-purple-300 focus:border-purple-400 transition-all">
+                </div>
+                <div class="md:col-span-3">
+                    <label for="req-count" class="block text-xs font-semibold text-slate-700 mb-1.5">Quantidade de Requisitos/Atributos</label>
+                    <input type="number" id="req-count" min="2" max="15" value="5" onchange="handleReqCountChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-purple-300 focus:border-purple-400 transition-all">
+                </div>
+            </div>
+
+            <!-- Supported import formats -->
+            <div class="edu-hint text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2">
+                Formatos aceitos na importação: <strong>.docx</strong>, <strong>.pdf</strong>, <strong>.odt</strong>, <strong>.rtf</strong>, <strong>.txt</strong> e <strong>.html</strong> (um requisito por linha; marcadores e prefixos como <code>1.</code> ou <code>A -</code> são removidos automaticamente).
+            </div>
+
+            <!-- Editable List of Requirements -->
+            <div>
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">Lista de Requisitos / Atributos (A, B, C...)</h3>
+                <div id="requirements-list-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 2: Interactive Mudge Matrix -->
+        <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 border-b border-slate-100 pb-4">
+                <div>
+                    <h2 class="text-base sm:text-lg font-bold text-slate-900">2. Matriz de Comparação aos Pares (Diagrama de Mudge)</h2>
+                    <p class="edu-hint text-xs text-slate-500 mt-0.5">Em cada célula, compare o requisito da linha com o da coluna usando os dois campos internos.</p>
+                </div>
+
+                <!-- Neutral Functional Legend (strictly NO color names!) -->
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                    <div class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-pastel-blue border border-blue-200 text-blue-950 font-medium">
+                        <span class="font-bold">1º campo (Letra):</span> vazio → linha → coluna
+                    </div>
+                    <div class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-pastel-peach border border-orange-200 text-orange-950 font-medium">
+                        <span class="font-bold">2º campo (Pontuação):</span> vazio → 1 → 3 → 5
+                    </div>
+                </div>
+            </div>
+
+            <!-- Score Scale Guide -->
+            <div class="edu-hint grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                <div class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+                    <span class="font-bold text-slate-900">1 ponto:</span> Pouco mais importante
+                </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+                    <span class="font-bold text-slate-900">3 pontos:</span> Mais importante
+                </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+                    <span class="font-bold text-slate-900">5 pontos:</span> Muito mais importante
+                </div>
+            </div>
+
+            <!-- Scrollable Matrix Wrapper -->
+            <div class="overflow-x-auto pb-2">
+                <div id="mudge-matrix-wrapper" class="inline-block min-w-full">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 3: Classification / Ranking Table -->
+        <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-4">
+                <div>
+                    <h2 class="text-base sm:text-lg font-bold text-slate-900">3. Tabela de Classificação</h2>
+                    <p class="edu-hint text-xs text-slate-500 mt-0.5">Soma automática das pontuações e peso relativo (%) calculados em tempo real.</p>
+                </div>
+                <div class="flex items-center gap-2 text-xs">
+                    <span class="px-3 py-1.5 rounded-xl bg-pastel-blue border border-blue-200 text-blue-950 font-bold">
+                        Total Geral: <span id="summary-total-pts">0</span> pts
+                    </span>
+                    <span class="px-3 py-1.5 rounded-xl bg-pastel-green border border-green-200 text-green-950 font-bold">
+                        Soma %: <span id="summary-total-pct">0,00%</span>
+                    </span>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider border-y border-slate-200">
+                            <th class="py-3 px-3 text-center w-20">Posição</th>
+                            <th class="py-3 px-3 text-center w-20">Letra</th>
+                            <th class="py-3 px-3 text-left">Requisito / Atributo</th>
+                            <th class="py-3 px-3 text-center w-28">Pontos</th>
+                            <th class="py-3 px-3 text-right w-60">Peso (%)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ranking-table-body" class="divide-y divide-slate-100">
+                        <!-- Populated by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-xs text-slate-500">
+            Diagrama de Mudge — IFSul Campus Sapucaia do Sul • Engenharia Mecânica • Fundamentos de Projetos
+        </div>
+    </footer>
+
+    <!-- Draggable Floating Legend Window -->
+    <div id="floating-legend" class="hidden bg-white rounded-2xl border border-slate-300 overflow-hidden flex flex-col">
+        <div id="floating-legend-header" class="bg-pastel-blue border-b border-blue-200 px-4 py-2.5 flex items-center justify-between select-none">
+            <div class="flex items-center gap-2 text-xs font-bold text-blue-950">
+                <svg class="w-4 h-4 text-blue-800" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16"></path>
+                </svg>
+                Legenda de Requisitos (Arraste-me)
+            </div>
+            <button type="button" onclick="toggleFloatingLegend()" class="text-blue-900 hover:bg-blue-200/70 rounded-lg p-1 transition-colors" title="Fechar janela">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
+        </div>
+        <div class="overflow-y-auto p-3">
+            <table class="w-full text-xs border-collapse">
+                <thead>
+                    <tr class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                        <th class="py-1.5 px-2 text-center w-12 font-bold">Letra</th>
+                        <th class="py-1.5 px-2 text-left font-bold">Requisito / Atributo</th>
+                    </tr>
+                </thead>
+                <tbody id="floating-legend-body" class="divide-y divide-slate-100">
+                    <!-- Populated by JS -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Step-by-Step Manual Modal -->
+    <div id="manual-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="bg-pastel-purple border-b border-purple-200 px-6 py-4 flex items-center justify-between">
+                <div>
+                    <h3 class="text-base sm:text-lg font-bold text-purple-950">Manual Passo a Passo — Diagrama de Mudge</h3>
+                    <p class="text-xs text-purple-800">Baseado em Mudge (1968) e tutorial LabXD / UFPel</p>
+                </div>
+                <button type="button" onclick="closeManualModal()" class="text-purple-900 hover:bg-purple-200/70 rounded-xl p-1.5 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <div class="p-6 overflow-y-auto space-y-4 text-sm text-slate-700 leading-relaxed">
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+                    <h4 class="font-bold text-slate-900 mb-1">Passo 1: Liste os Requisitos / Atributos</h4>
+                    <p class="text-xs sm:text-sm">Defina de 2 a 15 requisitos do projeto. Cada item recebe automaticamente uma letra (<strong>A, B, C...</strong>). Você pode digitar manualmente ou usar o botão <strong>Importar Requisitos</strong>.</p>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+                    <h4 class="font-bold text-slate-900 mb-1">Passo 2: Use a Janela Flutuante (Legenda)</h4>
+                    <p class="text-xs sm:text-sm">Clique em <strong>Janela Flutuante (Legenda)</strong> para abrir a tabela compacta de referência (<code>Letra | Descrição</code>) e arraste-a pela tela enquanto preenche a matriz.</p>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+                    <h4 class="font-bold text-slate-900 mb-1">Passo 3: Comparação aos Pares</h4>
+                    <p class="text-xs sm:text-sm">Cada célula da matriz triangular cruza uma <strong>linha</strong> com uma <strong>coluna</strong> e possui dois campos internos:</p>
+                    <ul class="list-disc list-inside mt-2 space-y-1 text-xs sm:text-sm">
+                        <li><strong>1º campo (Letra):</strong> clique para escolher o requisito mais importante do par (vazio → letra da linha → letra da coluna).</li>
+                        <li><strong>2º campo (Pontuação):</strong> clique para atribuir a intensidade da preferência: <strong>1</strong> (pouco mais importante), <strong>3</strong> (mais importante) ou <strong>5</strong> (muito mais importante).</li>
+                    </ul>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+                    <h4 class="font-bold text-slate-900 mb-1">Passo 4: Soma, Peso (%) e Exportação</h4>
+                    <p class="text-xs sm:text-sm">O aplicativo soma automaticamente os pontos atribuídos a cada letra e calcula o peso percentual (<code>pontos / total geral × 100</code>). Utilize <strong>Exportar PDF</strong> para gerar o relatório de 1 página com a tabela de classificação ou <strong>Exportar Word (.doc)</strong> para o relatório completo de 2 páginas.</p>
+                </div>
+                <div class="pt-2 border-t border-slate-200 text-xs text-slate-500">
+                    Referência:
+                    <a href="https://wp.ufpel.edu.br/labxd/2025/07/26/diagrama-de-mudge-passo-a-passo/" target="_blank" rel="noopener noreferrer" class="text-blue-700 hover:underline font-medium">
+                        LabXD UFPel — Diagrama de Mudge: Passo a Passo
+                    </a>
+                </div>
+            </div>
+            <div class="bg-slate-50 border-t border-slate-200 px-6 py-3 flex justify-end">
+                <button type="button" onclick="closeManualModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 transition-colors">
+                    Fechar Manual
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none"></div>
+
+    <!-- Application Logic -->
+    <script>
+        // ---------------- ESTADO GLOBAL ----------------
+        const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+        let isEducationalMode = true;
+        let requirements = [
+            "Durabilidade",
+            "Segurança",
+            "Inclusivo",
+            "Colorido",
+            "Didático"
+        ];
+        // matrixData["row_col"] = { letter: 'A' | 'B' | '', score: 1 | 3 | 5 | '' }
+        let matrixData = {};
+
+        // ---------------- INICIALIZAÇÃO ----------------
+        window.addEventListener('DOMContentLoaded', () => {
+            if (window.pdfjsLib) {
+                pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+            }
+            makeDraggable(document.getElementById('floating-legend'), document.getElementById('floating-legend-header'));
+            renderAll();
+        });
+
+        function renderAll() {
+            renderRequirementsInputs();
+            renderFloatingLegend();
+            renderMatrix();
+            renderRanking();
+        }
+
+        // ---------------- UTILITÁRIOS ----------------
+        function escapeHtml(str) {
+            return String(str || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        function formatBR(num) {
+            return Number(num).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function showToast(message, type = 'info', extraAction = null) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            let colors = 'bg-slate-900 text-white border-slate-700';
+            if (type === 'success') colors = 'bg-green-900 text-green-50 border-green-700';
+            if (type === 'error') colors = 'bg-rose-900 text-rose-50 border-rose-700';
+            if (type === 'warning') colors = 'bg-amber-900 text-amber-50 border-amber-700';
+
+            toast.className = `toast-anim pointer-events-auto flex items-center gap-3 px-4 py-2.5 rounded-xl border shadow-xl text-xs font-medium max-w-[90vw] ${colors}`;
+            const span = document.createElement('span');
+            span.textContent = message;
+            toast.appendChild(span);
+
+            if (extraAction && extraAction.label && typeof extraAction.onClick === 'function') {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = extraAction.label;
+                btn.className = 'px-2.5 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-white font-semibold transition-colors whitespace-nowrap';
+                btn.onclick = () => {
+                    extraAction.onClick();
+                    toast.remove();
+                };
+                toast.appendChild(btn);
+            }
+
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.25s ease';
+                setTimeout(() => toast.remove(), 260);
+            }, extraAction ? 7000 : 3500);
+        }
+
+        // ---------------- MODO EDUCATIVO / DIRETO ----------------
+        function toggleMode() {
+            isEducationalMode = !isEducationalMode;
+            document.body.classList.toggle('direct-mode', !isEducationalMode);
+            const label = document.getElementById('mode-label');
+            const btn = document.getElementById('btn-toggle-mode');
+            if (isEducationalMode) {
+                label.textContent = 'Modo Educativo';
+                btn.className = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-pastel-purple border border-purple-200 text-purple-900 hover:bg-pastel-purple-hover transition-all shadow-sm';
+            } else {
+                label.textContent = 'Modo Direto';
+                btn.className = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 border border-slate-700 text-white hover:bg-slate-700 transition-all shadow-sm';
+            }
+        }
+
+        // ---------------- MODAL MANUAL ----------------
+        function openManualModal() {
+            document.getElementById('manual-modal').classList.remove('hidden');
+        }
+        function closeManualModal() {
+            document.getElementById('manual-modal').classList.add('hidden');
+        }
+
+        // ---------------- JANELA FLUTUANTE ARRASTÁVEL ----------------
+        function toggleFloatingLegend() {
+            document.getElementById('floating-legend').classList.toggle('hidden');
+        }
+
+        function makeDraggable(el, handle) {
+            let isDragging = false;
+            let startX = 0, startY = 0, initialLeft = 0, initialTop = 0;
+
+            const onStart = (clientX, clientY) => {
+                isDragging = true;
+                const rect = el.getBoundingClientRect();
+                el.style.right = 'auto';
+                el.style.left = rect.left + 'px';
+                el.style.top = rect.top + 'px';
+                startX = clientX;
+                startY = clientY;
+                initialLeft = rect.left;
+                initialTop = rect.top;
+            };
+
+            const onMove = (clientX, clientY) => {
+                if (!isDragging) return;
+                const dx = clientX - startX;
+                const dy = clientY - startY;
+                const maxLeft = Math.max(0, window.innerWidth - el.offsetWidth);
+                const maxTop = Math.max(0, window.innerHeight - el.offsetHeight);
+                el.style.left = Math.min(maxLeft, Math.max(0, initialLeft + dx)) + 'px';
+                el.style.top = Math.min(maxTop, Math.max(0, initialTop + dy)) + 'px';
+            };
+
+            const onEnd = () => { isDragging = false; };
+
+            handle.addEventListener('mousedown', (e) => {
+                if (e.target.closest('button')) return;
+                onStart(e.clientX, e.clientY);
+            });
+            document.addEventListener('mousemove', (e) => onMove(e.clientX, e.clientY));
+            document.addEventListener('mouseup', onEnd);
+
+            handle.addEventListener('touchstart', (e) => {
+                if (e.target.closest('button')) return;
+                const t = e.touches[0];
+                onStart(t.clientX, t.clientY);
+            }, { passive: true });
+            document.addEventListener('touchmove', (e) => {
+                if (!isDragging) return;
+                const t = e.touches[0];
+                onMove(t.clientX, t.clientY);
+            }, { passive: true });
+            document.addEventListener('touchend', onEnd);
+        }
+
+        // ---------------- REQUISITOS ----------------
+        function handleReqCountChange() {
+            const input = document.getElementById('req-count');
+            let count = parseInt(input.value, 10);
+            if (isNaN(count) || count < 2) count = 2;
+            if (count > 15) count = 15;
+            input.value = count;
+
+            while (requirements.length < count) {
+                requirements.push(`Requisito ${LETTERS[requirements.length]}`);
+            }
+            if (requirements.length > count) {
+                requirements = requirements.slice(0, count);
+            }
+            renderAll();
+        }
+
+        function renderRequirementsInputs() {
+            const container = document.getElementById('requirements-list-container');
+            container.innerHTML = '';
+            requirements.forEach((req, idx) => {
+                const letter = LETTERS[idx];
+                const div = document.createElement('div');
+                div.className = 'flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2';
+                div.innerHTML = `
+                    <span class="w-8 h-8 rounded-lg bg-pastel-blue border border-blue-200 text-blue-950 font-bold text-xs flex items-center justify-center shrink-0">${letter}</span>
+                    <input type="text" value="${escapeHtml(req)}" data-idx="${idx}" oninput="updateRequirementName(${idx}, this.value)"
+                        placeholder="Descreva o requisito ${letter}"
+                        class="w-full bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-300">
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function updateRequirementName(idx, value) {
+            requirements[idx] = value;
+            renderFloatingLegend();
+            renderRanking();
+        }
+
+        function renderFloatingLegend() {
+            const tbody = document.getElementById('floating-legend-body');
+            tbody.innerHTML = '';
+            requirements.forEach((req, idx) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="py-1.5 px-2 text-center font-bold bg-pastel-blue/60 text-blue-950">${LETTERS[idx]}</td>
+                    <td class="py-1.5 px-2 text-slate-700">${escapeHtml(req || `Requisito ${LETTERS[idx]}`)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // ---------------- MATRIZ DE MUDGE ----------------
+        function renderMatrix() {
+            const wrapper = document.getElementById('mudge-matrix-wrapper');
+            const n = requirements.length;
+            const { sumsByLetter, totalSum } = calculateResults();
+
+            let html = `<table class="border-collapse text-xs mx-auto">`;
+            // Header row
+            html += `<thead><tr><th class="p-2 bg-slate-100 border border-slate-300 text-slate-500 font-semibold min-w-[44px]"></th>`;
+            for (let c = 1; c < n; c++) {
+                html += `<th class="p-2 bg-pastel-purple/80 border border-slate-300 text-purple-950 font-bold text-center min-w-[80px]" title="${escapeHtml(requirements[c] || '')}">${LETTERS[c]}</th>`;
+            }
+            html += `<th class="p-2 bg-pastel-blue border border-slate-300 text-blue-950 font-bold text-center min-w-[72px]">Total</th>`;
+            html += `<th class="p-2 bg-pastel-green border border-slate-300 text-green-950 font-bold text-center min-w-[80px]">Peso (%)</th>`;
+            html += `</tr></thead><tbody>`;
+
+            for (let r = 0; r < n; r++) {
+                const rowLetter = LETTERS[r];
+                html += `<tr>`;
+                html += `<th class="p-2 bg-pastel-purple/80 border border-slate-300 text-purple-950 font-bold text-center" title="${escapeHtml(requirements[r] || '')}">${rowLetter}</th>`;
+
+                for (let c = 1; c < n; c++) {
+                    if (c <= r) {
+                        html += `<td class="border border-slate-200 bg-slate-100/80"></td>`;
+                    } else {
+                        const key = `${r}_${c}`;
+                        const cell = matrixData[key] || { letter: '', score: '' };
+                        html += `
+                            <td class="p-1 border border-slate-300 bg-white">
+                                <div class="flex items-center justify-center gap-1">
+                                    <button type="button" onclick="cycleCellLetter(${r}, ${c})"
+                                        title="1º campo (Letra): clique para alternar entre vazio, ${LETTERS[r]} e ${LETTERS[c]}"
+                                        class="mudge-cell-btn w-8 h-8 rounded-lg bg-pastel-blue hover:bg-pastel-blue-hover border border-blue-200 text-blue-950 font-bold text-xs flex items-center justify-center">
+                                        ${cell.letter || '—'}
+                                    </button>
+                                    <button type="button" onclick="cycleCellScore(${r}, ${c})"
+                                        title="2º campo (Pontuação): clique para alternar entre vazio, 1, 3 e 5"
+                                        class="mudge-cell-btn w-8 h-8 rounded-lg bg-pastel-peach hover:bg-pastel-peach-hover border border-orange-200 text-orange-950 font-bold text-xs flex items-center justify-center">
+                                        ${cell.score || '—'}
+                                    </button>
+                                </div>
+                            </td>
+                        `;
+                    }
+                }
+
+                const rSum = sumsByLetter[rowLetter] || 0;
+                const rPct = totalSum > 0 ? (rSum / totalSum) * 100 : 0;
+                html += `<td class="p-2 border border-slate-300 bg-pastel-blue/40 text-blue-950 font-bold text-center">${rSum}</td>`;
+                html += `<td class="p-2 border border-slate-300 bg-pastel-green/50 text-green-950 font-bold text-center">${formatBR(rPct)}%</td>`;
+                html += `</tr>`;
+            }
+
+            // Grand total row
+            html += `<tr class="bg-slate-50 font-bold">
+                <td colspan="${n}" class="p-2 border border-slate-300 text-right text-slate-600 uppercase text-[11px]">Total Geral</td>
+                <td class="p-2 border border-slate-300 bg-pastel-blue text-blue-950 text-center">${totalSum}</td>
+                <td class="p-2 border border-slate-300 bg-pastel-green text-green-950 text-center">${totalSum > 0 ? '100,00%' : '0,00%'}</td>
+            </tr>`;
+
+            html += `</tbody></table>`;
+            wrapper.innerHTML = html;
+        }
+
+        function cycleCellLetter(r, c) {
+            const key = `${r}_${c}`;
+            const rowLetter = LETTERS[r];
+            const colLetter = LETTERS[c];
+            const current = matrixData[key] || { letter: '', score: '' };
+
+            let nextLetter = '';
+            if (!current.letter) nextLetter = rowLetter;
+            else if (current.letter === rowLetter) nextLetter = colLetter;
+            else nextLetter = '';
+
+            matrixData[key] = { ...current, letter: nextLetter };
+            renderMatrix();
+            renderRanking();
+        }
+
+        function cycleCellScore(r, c) {
+            const key = `${r}_${c}`;
+            const current = matrixData[key] || { letter: '', score: '' };
+
+            let nextScore = '';
+            if (!current.score) nextScore = 1;
+            else if (current.score === 1) nextScore = 3;
+            else if (current.score === 3) nextScore = 5;
+            else nextScore = '';
+
+            matrixData[key] = { ...current, score: nextScore };
+            renderMatrix();
+            renderRanking();
+        }
+
+        // Direct clear all without window.confirm() (works reliably in sandboxed iframes!)
+        function clearAll() {
+            document.getElementById('project-name').value = '';
+            document.getElementById('project-members').value = '';
+            document.getElementById('req-count').value = 5;
+            requirements = ['', '', '', '', ''];
+            matrixData = {};
+            renderAll();
+            showToast('Todos os dados foram limpos.', 'info');
+        }
+
+        // ---------------- CÁLCULOS E CLASSIFICAÇÃO ----------------
+        function calculateResults() {
+            const n = requirements.length;
+            const sumsByLetter = {};
+            for (let i = 0; i < n; i++) {
+                sumsByLetter[LETTERS[i]] = 0;
+            }
+
+            let totalSum = 0;
+            for (let r = 0; r < n; r++) {
+                for (let c = r + 1; c < n; c++) {
+                    const cell = matrixData[`${r}_${c}`];
+                    if (cell && cell.letter && cell.score) {
+                        const score = Number(cell.score);
+                        if (Object.prototype.hasOwnProperty.call(sumsByLetter, cell.letter)) {
+                            sumsByLetter[cell.letter] += score;
+                            totalSum += score;
+                        }
+                    }
+                }
+            }
+
+            const rankingData = requirements.map((name, idx) => {
+                const letter = LETTERS[idx];
+                const sum = sumsByLetter[letter] || 0;
+                const pct = totalSum > 0 ? (sum / totalSum) * 100 : 0;
+                return { letter, name: name || `Requisito ${letter}`, sum, pct };
+            }).sort((a, b) => {
+                if (b.sum !== a.sum) return b.sum - a.sum;
+                return a.letter.localeCompare(b.letter);
+            });
+
+            return { sumsByLetter, totalSum, rankingData };
+        }
+
+        function renderRanking() {
+            const { totalSum, rankingData } = calculateResults();
+            document.getElementById('summary-total-pts').textContent = totalSum;
+            document.getElementById('summary-total-pct').textContent = totalSum > 0 ? '100,00%' : '0,00%';
+
+            const tbody = document.getElementById('ranking-table-body');
+            tbody.innerHTML = '';
+
+            rankingData.forEach((item, idx) => {
+                const barWidth = Math.min(100, Math.max(0, item.pct)).toFixed(1);
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 transition-colors';
+                tr.innerHTML = `
+                    <td class="py-3 px-3 text-center font-bold text-slate-700">${idx + 1}º</td>
+                    <td class="py-3 px-3 text-center">
+                        <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-pastel-blue border border-blue-200 text-blue-950 font-bold text-xs">${item.letter}</span>
+                    </td>
+                    <td class="py-3 px-3 font-medium text-slate-800">${escapeHtml(item.name)}</td>
+                    <td class="py-3 px-3 text-center font-bold text-blue-900">${item.sum}</td>
+                    <td class="py-3 px-3 text-right">
+                        <div class="flex items-center justify-end gap-3">
+                            <div class="w-24 sm:w-32 h-2.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+                                <div class="h-full bg-green-400 rounded-full transition-all duration-300" style="width:${barWidth}%"></div>
+                            </div>
+                            <span class="min-w-[58px] text-right font-bold text-green-800">${formatBR(item.pct)}%</span>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // ---------------- EXEMPLO: CAFETEIRA ELÉTRICA ----------------
+        function loadCoffeeMakerExample() {
+            document.getElementById('project-name').value = 'Cafeteira Elétrica';
+            document.getElementById('project-members').value = 'Equipe Exemplo';
+            document.getElementById('req-count').value = 5;
+
+            requirements = [
+                'Durabilidade', // A -> 5 pts  (12,50%)
+                'Segurança',    // B -> 9 pts  (22,50%)
+                'Inclusivo',    // C -> 16 pts (40,00%)
+                'Colorido',     // D -> 0 pts  ( 0,00%)
+                'Didático'      // E -> 10 pts (25,00%)
+            ];
+
+            // Exact pairwise scores totaling 40 points:
+            // A = 5 (12,50%)
+            // B = 3 + 5 + 1 = 9 (22,50%)
+            // C = 5 + 3 + 5 + 3 = 16 (40,00%)
+            // D = 0 (0,00%)
+            // E = 5 + 5 = 10 (25,00%)
+            matrixData = {
+                '0_1': { letter: 'B', score: 3 },
+                '0_2': { letter: 'C', score: 5 },
+                '0_3': { letter: 'A', score: 5 },
+                '0_4': { letter: 'E', score: 5 },
+                '1_2': { letter: 'C', score: 3 },
+                '1_3': { letter: 'B', score: 5 },
+                '1_4': { letter: 'B', score: 1 },
+                '2_3': { letter: 'C', score: 5 },
+                '2_4': { letter: 'C', score: 3 },
+                '3_4': { letter: 'E', score: 5 }
+            };
+
+            renderAll();
+            showToast('Exemplo "Cafeteira Elétrica" carregado (Total: 40 pontos).', 'success');
+        }
+
+        // ---------------- IMPORTAÇÃO DE REQUISITOS ----------------
+        async function handleImportFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const ext = file.name.split('.').pop().toLowerCase();
+
+            try {
+                let rawText = '';
+                if (ext === 'txt') {
+                    rawText = await file.text();
+                } else if (ext === 'html' || ext === 'htm') {
+                    const html = await file.text();
+                    const doc = new DOMParser().parseFromString(html, 'text/html');
+                    rawText = doc.body.innerText || doc.body.textContent || '';
+                } else if (ext === 'rtf') {
+                    const rtf = await file.text();
+                    rawText = parseRtfToText(rtf);
+                } else if (ext === 'docx') {
+                    if (!window.mammoth) throw new Error('Biblioteca Mammoth.js não carregada.');
+                    const arrayBuffer = await file.arrayBuffer();
+                    const result = await mammoth.extractRawText({ arrayBuffer });
+                    rawText = result.value || '';
+                } else if (ext === 'odt') {
+                    if (!window.JSZip) throw new Error('Biblioteca JSZip não carregada.');
+                    const arrayBuffer = await file.arrayBuffer();
+                    const zip = await JSZip.loadAsync(arrayBuffer);
+                    const contentXml = await zip.file('content.xml').async('string');
+                    const xmlDoc = new DOMParser().parseFromString(contentXml, 'text/xml');
+                    const paragraphs = Array.from(xmlDoc.getElementsByTagName('text:p'));
+                    rawText = paragraphs.map(p => p.textContent).join('\n');
+                } else if (ext === 'pdf') {
+                    if (!window.pdfjsLib) throw new Error('Biblioteca PDF.js não carregada.');
+                    const arrayBuffer = await file.arrayBuffer();
+                    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                    let pagesText = [];
+                    for (let i = 1; i <= pdf.numPages; i++) {
+                        const page = await pdf.getPage(i);
+                        const tc = await page.getTextContent();
+                        let lastY = null;
+                        let line = '';
+                        for (const item of tc.items) {
+                            if (lastY !== null && Math.abs(item.transform[5] - lastY) > 5) {
+                                pagesText.push(line);
+                                line = '';
+                            }
+                            line += (line ? ' ' : '') + item.str;
+                            lastY = item.transform[5];
+                        }
+                        if (line) pagesText.push(line);
+                    }
+                    rawText = pagesText.join('\n');
+                } else {
+                    throw new Error('Formato de arquivo não suportado.');
+                }
+
+                const parsedList = rawText
+                    .split(/\r?\n/)
+                    .map(line => line.trim())
+                    .map(line => line.replace(/^([•\-*–—]+|\d+[\.\)\-:]|[A-Za-z][\.\)\-:])\s*/, '').trim())
+                    .filter(line => line.length > 0)
+                    .slice(0, 15);
+
+                if (parsedList.length < 2) {
+                    showToast('O arquivo precisa conter pelo menos 2 requisitos válidos.', 'warning');
+                    return;
+                }
+
+                requirements = parsedList;
+                document.getElementById('req-count').value = requirements.length;
+                matrixData = {};
+                renderAll();
+                showToast(`${requirements.length} requisitos importados com sucesso!`, 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Erro ao importar arquivo: ' + err.message, 'error');
+            } finally {
+                event.target.value = '';
+            }
+        }
+
+        function parseRtfToText(rtf) {
+            return rtf
+                .replace(/\\par[d]?/g, '\n')
+                .replace(/\\line/g, '\n')
+                .replace(/\\'([0-9a-fA-F]{2})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
+                .replace(/\\[a-zA-Z]+-?\d* ?/g, '')
+                .replace(/[{}]/g, '')
+                .trim();
+        }
+
+        // ---------------- EXPORTAÇÃO PDF (1 PÁGINA A4 — APENAS CLASSIFICAÇÃO) ----------------
+        function buildPrintableReportInnerHtml() {
+            const pName = document.getElementById('project-name').value.trim() || "Sem título";
+            const members = document.getElementById('project-members').value.trim() || "—";
+            const now = new Date().toLocaleDateString('pt-BR');
+            const { rankingData, totalSum } = calculateResults();
+
+            let rankingRowsHtml = "";
+            rankingData.forEach((item, idx) => {
+                const barWidth = Math.min(100, Math.max(0, item.pct)).toFixed(1);
+                rankingRowsHtml += `<tr>
+                    <td style="text-align:center; font-weight:700;">${idx + 1}º</td>
+                    <td style="text-align:center; background:#DBEAFE; color:#1E40AF; font-weight:700;">${item.letter}</td>
+                    <td style="text-align:left;">${escapeHtml(item.name)}</td>
+                    <td style="text-align:center; font-weight:700; color:#1E40AF;">${item.sum}</td>
+                    <td style="text-align:right; background:#DCFCE7; color:#166534; font-weight:700;">
+                        <div style="display:flex; align-items:center; justify-content:flex-end; gap:8px;">
+                            <div style="width:90px; height:8px; background:#f1f5f9; border:1px solid #cbd5e1; border-radius:4px; overflow:hidden;">
+                                <div style="width:${barWidth}%; height:100%; background:#86efac;"></div>
+                            </div>
+                            <span style="min-width:52px; text-align:right;">${formatBR(item.pct)}%</span>
+                        </div>
+                    </td>
+                </tr>`;
+            });
+
+            return `
+                <div class="report-page">
+                    <div style="border-bottom:2px solid #0f172a; padding-bottom:10px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:flex-end; gap:12px;">
+                        <div>
+                            <h1 style="margin:0; font-size:18px; font-weight:700; color:#0f172a;">Diagrama de Mudge</h1>
+                            <p style="margin:3px 0 0 0; font-size:11.5px; color:#475569;">IFSul — Campus Sapucaia do Sul | Disciplina: Fundamentos de Projetos</p>
+                        </div>
+                        <div style="font-size:11px; color:#64748b; white-space:nowrap;">Gerado em: ${now}</div>
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px; padding:10px 14px; margin-bottom:18px; font-size:12px;">
+                        <div><strong>Projeto:</strong> ${escapeHtml(pName)}</div>
+                        <div><strong>Integrante(s):</strong> ${escapeHtml(members)}</div>
+                    </div>
+                    <div style="font-size:13px; font-weight:700; color:#0f172a; margin-bottom:8px;">Lista de Requisitos / Atributos — Classificação Atingida</div>
+                    <table class="print-ranking-table">
+                        <thead>
+                            <tr style="background:#f1f5f9; color:#334155; text-transform:uppercase; font-size:10.5px;">
+                                <th style="width:90px; text-align:center;">Posição</th>
+                                <th style="width:68px; text-align:center;">Letra</th>
+                                <th style="text-align:left;">Requisito / Atributo</th>
+                                <th style="width:100px; text-align:center;">Pontos</th>
+                                <th style="width:185px; text-align:right;">Peso (%)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${rankingRowsHtml}
+                            <tr style="background:#f1f5f9; font-weight:700;">
+                                <td colspan="3" style="text-align:right; text-transform:uppercase; font-size:10.5px;">Total Geral</td>
+                                <td style="text-align:center; background:#DBEAFE; color:#1E40AF;">${totalSum}</td>
+                                <td style="text-align:right; background:#DCFCE7; color:#166534;">${totalSum > 0 ? '100,00%' : '0,00%'}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        function buildStandalonePrintableDocument(innerHtml) {
+            return `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Diagrama de Mudge — Classificação (PDF)</title>
+<style>
+@page { size: A4 portrait; margin: 15mm; }
+* { box-sizing: border-box; }
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    color: #0f172a;
+    background: #e2e8f0;
+    margin: 0;
+    padding: 68px 16px 24px 16px;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+}
+.report-toolbar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 52px;
+    background: #0f172a;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.2);
+    z-index: 100;
+}
+.report-toolbar .title { font-size: 13px; font-weight: 600; }
+.report-toolbar .actions { display: flex; gap: 8px; }
+.report-toolbar button {
+    border: none;
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.btn-print { background: #3b82f6; color: #ffffff; }
+.btn-close { background: #334155; color: #f8fafc; }
+.report-page {
+    max-width: 820px;
+    background: #ffffff;
+    padding: 28px;
+    margin: 20px auto;
+    border-radius: 8px;
+    box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.12), 0 4px 10px -4px rgba(15, 23, 42, 0.08);
+}
+table.print-ranking-table {
+    width: 100%;
+    margin: 12px auto;
+    border-collapse: collapse;
+    font-size: 12px;
+}
+table.print-ranking-table th,
+table.print-ranking-table td {
+    border: 1px solid #cbd5e1;
+    padding: 8px 10px;
+}
+@media print {
+    body { background: #ffffff !important; padding: 0 !important; margin: 0 !important; }
+    .report-toolbar { display: none !important; }
+    .report-page { max-width: none !important; margin: 0 !important; padding: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="report-toolbar">
+    <div class="title">Visualização do Relatório — Classificação dos Requisitos (A4)</div>
+    <div class="actions">
+        <button type="button" class="btn-print" onclick="window.print()">Salvar como PDF / Imprimir</button>
+        <button type="button" class="btn-close" onclick="window.close()">Fechar</button>
+    </div>
+</div>
+${innerHtml}
+<script>
+window.addEventListener('load', function() {
+    setTimeout(function() { window.print(); }, 250);
+});
+<\/script>
+</body>
+</html>`;
+        }
+
+        function exportPDF() {
+            const innerHtml = buildPrintableReportInnerHtml();
+            const fullHtml = buildStandalonePrintableDocument(innerHtml);
+            const printWin = window.open('', '_blank');
+
+            if (printWin) {
+                printWin.document.open();
+                printWin.document.write(fullHtml);
+                printWin.document.close();
+                showToast('Selecione "Salvar como PDF" na janela de impressão.', 'info');
+            } else {
+                const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                showToast('Pop-up bloqueado! Baixe o relatório HTML para imprimir em PDF.', 'warning', {
+                    label: 'Baixar Relatório',
+                    onClick: () => {
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = 'Diagrama_de_Mudge_Classificacao.html';
+                        a.click();
+                        setTimeout(() => URL.revokeObjectURL(url), 1000);
+                    }
+                });
+                const fallbackDiv = document.getElementById('print-report-container');
+                fallbackDiv.innerHTML = innerHtml;
+                setTimeout(() => window.print(), 300);
+            }
+        }
+
+        // ---------------- EXPORTAÇÃO WORD (.doc) (2 PÁGINAS) ----------------
+        function exportWord() {
+            const pName = document.getElementById('project-name').value.trim() || "Sem título";
+            const members = document.getElementById('project-members').value.trim() || "—";
+            const now = new Date().toLocaleDateString('pt-BR');
+            const n = requirements.length;
+            const { sumsByLetter, totalSum, rankingData } = calculateResults();
+
+            // Page 1: Matrix
+            let matrixHtml = `<table border="1" cellspacing="0" cellpadding="5" style="border-collapse:collapse; width:100%; font-family:Arial,sans-serif; font-size:10pt; text-align:center;">`;
+            matrixHtml += `<tr style="background:#F3E8FF; font-weight:bold;"><th></th>`;
+            for (let c = 1; c < n; c++) matrixHtml += `<th>${LETTERS[c]}</th>`;
+            matrixHtml += `<th style="background:#DBEAFE;">Total</th><th style="background:#DCFCE7;">Peso (%)</th></tr>`;
+
+            for (let r = 0; r < n; r++) {
+                const rl = LETTERS[r];
+                matrixHtml += `<tr><th style="background:#F3E8FF;">${rl}</th>`;
+                for (let c = 1; c < n; c++) {
+                    if (c <= r) {
+                        matrixHtml += `<td style="background:#f1f5f9;"></td>`;
+                    } else {
+                        const cell = matrixData[`${r}_${c}`] || { letter: '', score: '' };
+                        matrixHtml += `<td>${cell.letter ? `${cell.letter} (${cell.score || '-'})` : '—'}</td>`;
+                    }
+                }
+                const rSum = sumsByLetter[rl] || 0;
+                const rPct = totalSum > 0 ? (rSum / totalSum) * 100 : 0;
+                matrixHtml += `<td style="background:#DBEAFE; font-weight:bold;">${rSum}</td><td style="background:#DCFCE7; font-weight:bold;">${formatBR(rPct)}%</td></tr>`;
+            }
+            matrixHtml += `<tr style="background:#f1f5f9; font-weight:bold;"><td colspan="${n}" style="text-align:right;">Total Geral</td><td style="background:#DBEAFE;">${totalSum}</td><td style="background:#DCFCE7;">${totalSum > 0 ? '100,00%' : '0,00%'}</td></tr></table>`;
+
+            let legendHtml = `<ul style="font-size:9.5pt; margin-top:8px;">`;
+            requirements.forEach((req, idx) => {
+                legendHtml += `<li><strong>${LETTERS[idx]}:</strong> ${escapeHtml(req || `Requisito ${LETTERS[idx]}`)}</li>`;
+            });
+            legendHtml += `</ul>`;
+
+            // Page 2: Ranking table
+            let rankingRows = "";
+            rankingData.forEach((item, idx) => {
+                rankingRows += `<tr>
+                    <td style="text-align:center; font-weight:bold;">${idx + 1}º</td>
+                    <td style="text-align:center; background:#DBEAFE; font-weight:bold;">${item.letter}</td>
+                    <td>${escapeHtml(item.name)}</td>
+                    <td style="text-align:center; font-weight:bold;">${item.sum}</td>
+                    <td style="text-align:right; background:#DCFCE7; font-weight:bold;">${formatBR(item.pct)}%</td>
+                </tr>`;
+            });
+
+            const docContent = `
+                <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+                <head><meta charset="utf-8"><title>Diagrama de Mudge</title></head>
+                <body style="font-family:Arial,sans-serif; color:#0f172a;">
+                    <h2 style="margin-bottom:2px;">Diagrama de Mudge</h2>
+                    <p style="margin-top:0; font-size:10pt; color:#475569;">IFSul — Campus Sapucaia do Sul | Disciplina: Fundamentos de Projetos</p>
+                    <p style="font-size:10pt;"><strong>Projeto:</strong> ${escapeHtml(pName)} | <strong>Integrante(s):</strong> ${escapeHtml(members)} | <strong>Data:</strong> ${now}</p>
+                    <h3>1. Matriz de Comparação aos Pares</h3>
+                    ${matrixHtml}
+                    <h4 style="margin-bottom:4px;">Legenda dos Requisitos / Atributos:</h4>
+                    ${legendHtml}
+                    <br clear="all" style="page-break-before:always;" />
+                    <h2 style="margin-bottom:2px;">Diagrama de Mudge — Tabela de Classificação</h2>
+                    <p style="margin-top:0; font-size:10pt; color:#475569;">IFSul — Campus Sapucaia do Sul | Disciplina: Fundamentos de Projetos</p>
+                    <table border="1" cellspacing="0" cellpadding="6" style="border-collapse:collapse; width:100%; font-size:10pt; margin-top:12px;">
+                        <tr style="background:#f1f5f9; font-weight:bold;">
+                            <th style="text-align:center;">Posição</th>
+                            <th style="text-align:center;">Letra</th>
+                            <th style="text-align:left;">Requisito / Atributo</th>
+                            <th style="text-align:center;">Pontos</th>
+                            <th style="text-align:right;">Peso (%)</th>
+                        </tr>
+                        ${rankingRows}
+                        <tr style="background:#f1f5f9; font-weight:bold;">
+                            <td colspan="3" style="text-align:right;">Total Geral</td>
+                            <td style="text-align:center; background:#DBEAFE;">${totalSum}</td>
+                            <td style="text-align:right; background:#DCFCE7;">${totalSum > 0 ? '100,00%' : '0,00%'}</td>
+                        </tr>
+                    </table>
+                </body>
+                </html>
+            `;
+
+            const blob = new Blob(['\ufeff', docContent], { type: 'application/msword' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Diagrama_de_Mudge_${pName.replace(/[^a-z0-9]/gi, '_')}.doc`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            showToast('Relatório Word (.doc) exportado com sucesso!', 'success');
+        }
+    </script>
+</body>
+</html>
